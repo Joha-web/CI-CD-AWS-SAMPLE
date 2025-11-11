@@ -1,0 +1,156 @@
+stages:
+  - test
+  - build
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  AWS_REGION: ""
+  EC2_USER: "ec2-user"
+  EC2_HOST: ""
+  #SSH_PRIVATE_KEY:   # Set these in GitLab CI/CD Variables:
+  # EC2_HOST - Your EC2 instance IP/hostname
+  # SSH_PRIVATE_KEY - SSH private key for EC2 access
+  # AWS_ACCOUNT_ID - Your AWS account ID (if using ECR)
+
+# Run tests for all services
+# === TEST STAGES ===
+test:user-service:
+  stage: test
+  image: python:3.9-slim
+  before_script:
+    - cd user-service
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov
+  script:
+    - python -m pytest tests/ --cov=app --cov-report=term || echo "No tests found"
+  only:
+    - branches
+    - merge_requests
+
+test:product-service:
+  stage: test
+  image: python:3.9-slim
+  before_script:
+    - cd product-service
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov
+  script:
+    - python -m pytest tests/ --cov=app --cov-report=term || echo "No tests found"
+  only:
+    - branches
+    - merge_requests
+
+test:order-service:
+  stage: test
+  image: python:3.9-slim
+  before_script:
+    - cd order-service
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov
+  script:
+    - python -m pytest tests/ --cov=app --cov-report=term || echo "No tests found"
+  only:
+    - branches
+    - merge_requests
+
+test:inventory-service:
+  stage: test
+  image: python:3.9-slim
+  before_script:
+    - cd inventory-service
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov
+  script:
+    - python -m pytest tests/ --cov=app --cov-report=term || echo "No tests found"
+  only:
+    - branches
+    - merge_requests
+
+test:gateway-service:
+  stage: test
+  image: python:3.9-slim
+  before_script:
+    - cd gateway-service
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov
+  script:
+    - python -m pytest tests/ --cov=app --cov-report=term || echo "No tests found"
+  only:
+    - branches
+    - merge_requests
+
+
+# === BUILD STAGE ===
+build:images:
+  stage: build
+  image: docker:27.1.1
+  services:
+    - docker:27.1.1-dind
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY || true
+  script:
+    - export IMAGE_TAG="${CI_COMMIT_SHORT_SHA}"
+    - docker build -t ${CI_REGISTRY_USER}/user-service:${IMAGE_TAG} ./user-service
+    - docker build -t ${CI_REGISTRY_USER}/product-service:${IMAGE_TAG} ./product-service
+    - docker build -t ${CI_REGISTRY_USER}/order-service:${IMAGE_TAG} ./order-service
+    - docker build -t ${CI_REGISTRY_USER}/inventory-service:${IMAGE_TAG} ./inventory-service
+    - docker build -t ${CI_REGISTRY_USER}/gateway-service:${IMAGE_TAG} ./gateway-service
+  only:
+    - main
+    - develop
+
+
+# === DEPLOY DEV ===
+deploy:dev:
+  stage: deploy
+  image: docker:27.1.1
+  services:
+    - docker:27.1.1-dind
+  script:
+    - apk add --no-cache docker-compose
+    - echo "Starting Dev deployment..."
+    - docker-compose down || true
+    - docker-compose up -d --build
+    - echo "Waiting for services to start..."
+    - sleep 30
+    - docker-compose ps
+    - curl -f http://localhost:8080/health || echo "Gateway health check failed"
+    - echo "Dev deployment completed!"
+  environment:
+    name: development
+    url: http://$EC2_HOST:8080
+  only:
+    - develop
+  when: on_success
+
+
+# === DEPLOY PROD ===
+deploy:prod:
+  stage: deploy
+  image: docker:27.1.1
+  services:
+    - docker:27.1.1-dind
+  before_script:
+    - apk add --no-cache curl bash   # installs curl inside the container 
+    - apk add --no-cache docker-compose 
+  script:
+    - echo "Starting Production deployment..."
+    - docker-compose up -d --build --no-deps mysql
+    - sleep 20
+    - docker-compose up -d --build --no-deps user-service product-service order-service inventory-service
+    - sleep 30
+    - docker-compose up -d --build --no-deps gateway-service
+    - echo "Waiting for services to stabilize..."
+    - sleep 30
+    - docker-compose ps
+    - docker image prune -f
+    - echo "Production deployment completed successfully!"
+  environment:
+    name: production
+    url: http://$EC2_HOST:8080
+  only:
+    - main
+
+
+

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microservices Management Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .tab.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .form-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+            margin-right: 10px;
+        }
+        
+        .btn:hover {
+            background: #764ba2;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-success {
+            background: #28a745;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .alert {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Microservices Management Dashboard</h1>
+            <p>Manage your distributed application services</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('users')">👥 Users</button>
+            <button class="tab" onclick="switchTab('products')">📦 Products</button>
+            <button class="tab" onclick="switchTab('orders')">📋 Orders</button>
+            <button class="tab" onclick="switchTab('inventory')">📊 Inventory</button>
+            <button class="tab" onclick="switchTab('status')">🔍 System Status</button>
+        </div>
+        
+        <div class="content">
+            <!-- Users Section -->
+            <div id="users" class="section active">
+                <h2>User Management</h2>
+                <div id="userAlert"></div>
+                
+                <div class="form-section">
+                    <h3>Create New User</h3>
+                    <form id="userForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" id="userName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="userEmail" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Create User</button>
+                    </form>
+                </div>
+                
+                <h3>All Users</h3>
+                <button class="btn" onclick="loadUsers()">🔄 Refresh</button>
+                <div id="usersTable"></div>
+            </div>
+            
+            <!-- Products Section -->
+            <div id="products" class="section">
+                <h2>Product Management</h2>
+                <div id="productAlert"></div>
+                
+                <div class="form-section">
+                    <h3>Create New Product</h3>
+                    <form id="productForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" id="productName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Price</label>
+                                <input type="number" id="productPrice" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Category</label>
+                                <input type="text" id="productCategory" placeholder="e.g., Electronics">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Create Product</button>
+                    </form>
+                </div>
+                
+                <h3>All Products</h3>
+                <button class="btn" onclick="loadProducts()">🔄 Refresh</button>
+                <div id="productsTable"></div>
+            </div>
+            
+            <!-- Orders Section -->
+            <div id="orders" class="section">
+                <h2>Order Management</h2>
+                <div id="orderAlert"></div>
+                
+                <div class="form-section">
+                    <h3>Create New Order</h3>
+                    <form id="orderForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>User ID</label>
+                                <input type="number" id="orderUserId" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Product ID</label>
+                                <input type="number" id="orderProductId" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <input type="number" id="orderQuantity" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Total Price</label>
+                                <input type="number" id="orderTotalPrice" step="0.01" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Create Order</button>
+                    </form>
+                </div>
+                
+                <h3>All Orders</h3>
+                <button class="btn" onclick="loadOrders()">🔄 Refresh</button>
+                <div id="ordersTable"></div>
+            </div>
+            
+            <!-- Inventory Section -->
+            <div id="inventory" class="section">
+                <h2>Inventory Management</h2>
+                <div id="inventoryAlert"></div>
+                
+                <div class="form-section">
+                    <h3>Update Inventory</h3>
+                    <form id="inventoryForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Product ID</label>
+                                <input type="number" id="invProductId" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <input type="number" id="invQuantity" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Update Inventory</button>
+                    </form>
+                </div>
+                
+                <h3>All Inventory</h3>
+                <button class="btn" onclick="loadInventory()">🔄 Refresh</button>
+                <button class="btn btn-danger" onclick="loadLowStock()">⚠️ Low Stock Items</button>
+                <div id="inventoryTable"></div>
+            </div>
+            
+            <!-- Status Section -->
+            <div id="status" class="section">
+                <h2>System Status</h2>
+                <button class="btn" onclick="loadStatus()">🔄 Refresh Status</button>
+                <div id="statusDisplay"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://18.217.108.200:8080/api';
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'users') loadUsers();
+            else if (tabName === 'products') loadProducts();
+            else if (tabName === 'orders') loadOrders();
+            else if (tabName === 'inventory') loadInventory();
+            else if (tabName === 'status') loadStatus();
+        }
+        
+        function showAlert(elementId, message, type) {
+            const alertDiv = document.getElementById(elementId);
+            alertDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => alertDiv.innerHTML = '', 5000);
+        }
+        
+        // Users
+        async function loadUsers() {
+            const table = document.getElementById('usersTable');
+            table.innerHTML = '<div class="loading">Loading users...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/users`);
+                const users = await response.json();
+                
+                if (Array.isArray(users) && users.length > 0) {
+                    table.innerHTML = `
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${users.map(user => `
+                                    <tr>
+                                        <td>${user.id}</td>
+                                        <td>${user.name}</td>
+                                        <td>${user.email}</td>
+                                        <td>${user.created_at || 'N/A'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    table.innerHTML = '<p>No users found</p>';
+                }
+            } catch (error) {
+                table.innerHTML = `<div class="alert alert-error">Error loading users: ${error.message}</div>`;
+            }
+        }
+        
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                name: document.getElementById('userName').value,
+                email: document.getElementById('userEmail').value
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    showAlert('userAlert', 'User created successfully!', 'success');
+                    document.getElementById('userForm').reset();
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    showAlert('userAlert', `Error: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                showAlert('userAlert', `Error: ${error.message}`, 'error');
+            }
+        });
+        
+        // Products
+        async function loadProducts() {
+            const table = document.getElementById('productsTable');
+            table.innerHTML = '<div class="loading">Loading products...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/products`);
+                const products = await response.json();
+                
+                if (Array.isArray(products) && products.length > 0) {
+                    table.innerHTML = `
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Price</th>
+                                    <th>Category</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${products.map(product => `
+                                    <tr>
+                                        <td>${product.id}</td>
+                                        <td>${product.name}</td>
+                                        <td>$${parseFloat(product.price).toFixed(2)}</td>
+                                        <td>${product.category || 'N/A'}</td>
+                                        <td>${product.created_at || 'N/A'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    table.innerHTML = '<p>No products found</p>';
+                }
+            } catch (error) {
+                table.innerHTML = `<div class="alert alert-error">Error loading products: ${error.message}</div>`;
+            }
+        }
+        
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                name: document.getElementById('productName').value,
+                price: parseFloat(document.getElementById('productPrice').value),
+                category: document.getElementById('productCategory').value || 'General'
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/products`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    showAlert('productAlert', 'Product created successfully!', 'success');
+                    document.getElementById('productForm').reset();
+                    loadProducts();
+                } else {
+                    const error = await response.json();
+                    showAlert('productAlert', `Error: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                showAlert('productAlert', `Error: ${error.message}`, 'error');
+            }
+        });
+        
+        // Orders
+        async function loadOrders() {
+            const table = document.getElementById('ordersTable');
+            table.innerHTML = '<div class="loading">Loading orders...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders`);
+                const orders = await response.json();
+                
+                if (Array.isArray(orders) && orders.length > 0) {
+                    table.innerHTML = `
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>User ID</th>
+                                    <th>Product ID</th>
+                                    <th>Quantity</th>
+                                    <th>Total Price</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${orders.map(order => `
+                                    <tr>
+                                        <td>${order.id}</td>
+                                        <td>${order.user_id}</td>
+                                        <td>${order.product_id}</td>
+                                        <td>${order.quantity}</td>
+                                        <td>$${parseFloat(order.total_price).toFixed(2)}</td>
+                                        <td><span class="badge badge-${getStatusColor(order.status)}">${order.status}</span></td>
+                                        <td>
+                                            <select onchange="updateOrderStatus(${order.id}, this.value)">
+                                                <option value="">Change Status</option>
+                                                <option value="pending">Pending</option>
+                                                <option value="confirmed">Confirmed</option>
+                                                <option value="shipped">Shipped</option>
+                                                <option value="delivered">Delivered</option>
+                                                <option value="cancelled">Cancelled</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    table.innerHTML = '<p>No orders found</p>';
+                }
+            } catch (error) {
+                table.innerHTML = `<div class="alert alert-error">Error loading orders: ${error.message}</div>`;
+            }
+        }
+        
+        function getStatusColor(status) {
+            const colors = {
+                pending: 'warning',
+                confirmed: 'info',
+                shipped: 'info',
+                delivered: 'success',
+                cancelled: 'danger'
+            };
+            return colors[status] || 'info';
+        }
+        
+        async function updateOrderStatus(orderId, status) {
+            if (!status) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders/${orderId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                
+                if (response.ok) {
+                    showAlert('orderAlert', 'Order status updated!', 'success');
+                    loadOrders();
+                } else {
+                    const error = await response.json();
+                    showAlert('orderAlert', `Error: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                showAlert('orderAlert', `Error: ${error.message}`, 'error');
+            }
+        }
+        
+        document.getElementById('orderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                user_id: parseInt(document.getElementById('orderUserId').value),
+                product_id: parseInt(document.getElementById('orderProductId').value),
+                quantity: parseInt(document.getElementById('orderQuantity').value),
+                total_price: parseFloat(document.getElementById('orderTotalPrice').value)
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    showAlert('orderAlert', 'Order created successfully!', 'success');
+                    document.getElementById('orderForm').reset();
+                    loadOrders();
+                } else {
+                    const error = await response.json();
+                    showAlert('orderAlert', `Error: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                showAlert('orderAlert', `Error: ${error.message}`, 'error');
+            }
+        });
+        
+        // Inventory
+        async function loadInventory() {
+            const table = document.getElementById('inventoryTable');
+            table.innerHTML = '<div class="loading">Loading inventory...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/inventory`);
+                const inventory = await response.json();
+                
+                if (Array.isArray(inventory) && inventory.length > 0) {
+                    table.innerHTML = `
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Product ID</th>
+                                    <th>Quantity</th>
+                                    <th>Low Stock Threshold</th>
+                                    <th>Status</th>
+                                    <th>Last Updated</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${inventory.map(item => `
+                                    <tr>
+                                        <td>${item.id}</td>
+                                        <td>${item.product_id}</td>
+                                        <td>${item.quantity}</td>
+                                        <td>${item.low_stock_threshold}</td>
+                                        <td><span class="badge badge-${item.quantity <= item.low_stock_threshold ? 'danger' : 'success'}">
+                                            ${item.quantity <= item.low_stock_threshold ? 'Low Stock' : 'In Stock'}
+                                        </span></td>
+                                        <td>${item.last_updated || 'N/A'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    table.innerHTML = '<p>No inventory found</p>';
+                }
+            } catch (error) {
+                table.innerHTML = `<div class="alert alert-error">Error loading inventory: ${error.message}</div>`;
+            }
+        }
+        
+        async function loadLowStock() {
+            const table = document.getElementById('inventoryTable');
+            table.innerHTML = '<div class="loading">Loading low stock items...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/inventory/low-stock`);
+                const inventory = await response.json();
+                
+                if (Array.isArray(inventory) && inventory.length > 0) {
+                    table.innerHTML = `
+                        <h4 style="color: #dc3545; margin: 10px 0;">⚠️ Low Stock Alert</h4>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Product ID</th>
+                                    <th>Current Quantity</th>
+                                    <th>Threshold</th>
+                                    <th>Last Updated</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${inventory.map(item => `
+                                    <tr style="background: #fff3cd;">
+                                        <td>${item.product_id}</td>
+                                        <td><strong>${item.quantity}</strong></td>
+                                        <td>${item.low_stock_threshold}</td>
+                                        <td>${item.last_updated || 'N/A'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    table.innerHTML = '<div class="alert alert-success">✓ All items are well stocked!</div>';
+                }
+            } catch (error) {
+                table.innerHTML = `<div class="alert alert-error">Error: ${error.message}</div>`;
+            }
+        }
+        
+        document.getElementById('inventoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const productId = document.getElementById('invProductId').value;
+            const data = {
+                quantity: parseInt(document.getElementById('invQuantity').value)
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/inventory/${productId}/update`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    showAlert('inventoryAlert', 'Inventory updated successfully!', 'success');
+                    document.getElementById('inventoryForm').reset();
+                    loadInventory();
+                } else {
+                    const error = await response.json();
+                    showAlert('inventoryAlert', `Error: ${error.error}`, 'error');
+                }
+            } catch (error) {
+                showAlert('inventoryAlert', `Error: ${error.message}`, 'error');
+            }
+        });
+        
+        // Status
+        async function loadStatus() {
+            const display = document.getElementById('statusDisplay');
+            display.innerHTML = '<div class="loading">Loading system status...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/status`);
+                const status = await response.json();
+                
+                let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">';
+                
+                for (const [service, info] of Object.entries(status)) {
+                    const statusColor = info.status === 'healthy' ? 'success' : info.status === 'unhealthy' ? 'danger' : 'warning';
+                    
+                    html += `
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; border-left: 4px solid ${statusColor === 'success' ? '#28a745' : statusColor === 'danger' ? '#dc3545' : '#ffc107'};">
+                            <h3>${service.toUpperCase()} Service</h3>
+                            <p><span class="badge badge-${statusColor}">${info.status}</span></p>
+                            ${info.error ? `<p style="color: red;"><strong>Error:</strong> ${info.error}</p>` : ''}
+                            ${info.response ? `<p><strong>Response:</strong> ${JSON.stringify(info.response, null, 2)}</p>` : ''}
+                        </div>
+                    `;
+                }
+                
+                html += '</div>';
+                display.innerHTML = html;
+            } catch (error) {
+                display.innerHTML = `<div class="alert alert-error">Error loading status: ${error.message}</div>`;
+            }
+        }
+        
+        // Load initial data
+        loadUsers();
+    </script>
+</body>
+</html>
